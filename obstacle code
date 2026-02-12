@@ -1,0 +1,59 @@
+#include <msp430.h>
+
+#define OBS BIT3
+
+void delay_ms(unsigned int ms);
+
+int main(void)
+{
+    WDTCTL = WDTPW | WDTHOLD;
+
+    P1DIR |= BIT0 | BIT1 | BIT2 | BIT3;
+    P1OUT = 0;
+
+    P2DIR &= ~OBS;
+    P2REN |= OBS;
+    P2OUT &= ~OBS;
+
+    while(1)
+    {
+        // LOW = obstacle
+        if(!(P2IN & OBS))
+        {
+            // STOP
+            P1OUT = 0;
+            delay_ms(100);
+
+            // BACK
+            P1OUT = BIT1 | BIT3;
+            delay_ms(400);
+
+            // TURN RIGHT
+            P1OUT = BIT0 | BIT3;
+            delay_ms(500);
+
+            // STOP
+            P1OUT = 0;
+            delay_ms(200);
+
+            // IMPORTANT: wait until obstacle clears
+            while(!(P2IN & OBS))
+            {
+                // wait here until sensor becomes HIGH again
+            }
+
+            delay_ms(200);   // small settle time
+        }
+        else
+        {
+            // FORWARD
+            P1OUT = BIT0 | BIT2;
+        }
+    }
+}
+
+void delay_ms(unsigned int ms)
+{
+    while(ms--)
+        __delay_cycles(1000);
+}
