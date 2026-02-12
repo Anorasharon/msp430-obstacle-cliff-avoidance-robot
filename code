@@ -1,0 +1,69 @@
+#include <msp430.h>
+
+#define OBS     BIT3      // P2.3 - Obstacle (Active LOW)
+#define CLIFF_R BIT5      // P2.5 - Right Cliff (Active LOW)
+
+void delay_ms(unsigned int ms);
+
+int main(void)
+{
+    WDTCTL = WDTPW | WDTHOLD;   // Stop watchdog
+
+    // Motor control pins (Connected to L298N IN1–IN4)
+    P1DIR |= BIT0 | BIT1 | BIT2 | BIT3;
+    P1OUT = 0;
+
+    // Sensor pins as input
+    P2DIR &= ~(OBS | CLIFF_R);
+
+    // Enable internal pull-down resistors
+    P2REN |= (OBS | CLIFF_R);
+    P2OUT &= ~(OBS | CLIFF_R);
+
+    while(1)
+    {
+        int obstacle = !(P2IN & OBS);       // LOW = obstacle
+        int cliffR   = !(P2IN & CLIFF_R);   // LOW = edge
+
+        if(obstacle || cliffR)
+        {
+            // STOP briefly
+            P1OUT = 0;
+            delay_ms(100);
+
+            // MOVE BACK
+            P1OUT = BIT1 | BIT3;
+            delay_ms(400);
+
+            if(cliffR)
+            {
+                // Right edge detected → Turn LEFT
+                P1OUT = BIT1 | BIT2;
+            }
+            else
+            {
+                // Obstacle → Turn RIGHT
+                P1OUT = BIT0 | BIT3;
+            }
+
+            delay_ms(500);
+
+            // STOP briefly
+            P1OUT = 0;
+            delay_ms(200);
+        }
+        else
+        {
+            // MOVE FORWARD
+            P1OUT = BIT0 | BIT2;
+        }
+
+        __delay_cycles(20000);
+    }
+}
+
+void delay_ms(unsigned int ms)
+{
+    while(ms--)
+        __delay_cycles(1000);
+}
